@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>한길타워 10세대 비교표</title>
+<meta name="description" content="2026.12.26 화성 한길타워 10세대 방문 비교표 — 사진·실측·체크 포인트">
+<meta name="theme-color" content="#faf6f0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">2026.12.26 방문 기록 · 화성 한길타워</p>
+    <h1>다녀온 집 <span class="hl">10곳</span>,<br>한눈에 비교</h1>
+    <p class="sub">마음에 드는 집에 <span class="heart-inline">♥</span> 를 눌러 찜해 두고, 사진을 누르면 크게 볼 수 있어요.</p>
+    <div class="hero-stats">
+      <div class="stat"><b id="statFav">0</b><span>♥ 찜한 세대</span></div>
+      <div class="stat"><b id="statPhotoUnits">8</b><span>사진 있는 세대</span></div>
+      <div class="stat"><b id="statPhotos">33</b><span>사진</span></div>
+    </div>
+    <div class="fav-line" id="favLine" hidden></div>
+  </div>
+</header>
+
+<nav class="filterbar" id="filterbar" aria-label="세대 필터">
+  <div class="wrap chips" id="chips">
+    <button type="button" class="chip is-on" data-filter="all">전체 <span>10</span></button>
+    <button type="button" class="chip" data-filter="room3">방3 <span>8</span></button>
+    <button type="button" class="chip" data-filter="room2">방2 <span>2</span></button>
+    <button type="button" class="chip" data-filter="photos">사진 있음 <span>8</span></button>
+    <button type="button" class="chip" data-filter="measure">실측 있음 <span>4</span></button>
+    <button type="button" class="chip chip-fav" data-filter="fav" hidden>♥ 찜한 곳 <span>0</span></button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="compare" aria-labelledby="h-compare">
+    <h2 class="sec-title" id="h-compare">한눈에 비교표</h2>
+    <div class="table-wrap" id="compareTableWrap">
+      <table class="cmp" id="compareTable">
+        <thead>
+          <tr>
+            <th>호수</th>
+            <th>타입</th>
+            <th>전용면적</th>
+            <th>구조</th>
+            <th>채광 / 뷰 메모</th>
+            <th>사진</th>
+          </tr>
+        </thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">옆으로 밀면 더 볼 수 있어요 · 호수를 누르면 아래 카드로 이동해요</p>
+  </section>
+
+  <section id="units" aria-labelledby="h-units">
+    <div class="sec-head">
+      <h2 class="sec-title" id="h-units">세대별 자세히</h2>
+      <p class="legend"><span class="pt-tag t-good">강점</span> <span class="pt-tag t-check">체크</span> <span class="pt-tag t-plain">참고</span></p>
+    </div>
+    <p class="empty" id="empty" hidden>조건에 맞는 세대가 없어요.</p>
+    <div id="cards"></div>
+  </section>
+
+  <section id="measure" aria-labelledby="h-measure">
+    <h2 class="sec-title" id="h-measure">실측 정리</h2>
+    <div class="table-wrap">
+      <table class="cmp measure-table">
+        <thead>
+          <tr><th>세대</th><th>공간</th><th>실측</th><th>메모</th></tr>
+        </thead>
+        <tbody id="measureBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">옆으로 밀면 메모까지 볼 수 있어요 · 줄자로 잰 대략 값이에요</p>
+  </section>
+
+  <section id="common" aria-labelledby="h-common">
+    <h2 class="sec-title" id="h-common">공용 시설</h2>
+    <div id="commonList" class="common-list"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>2026.12.26 방문 메모 기준 · 화성 한길타워 (병점역 부근)</p>
+    <p>사진은 보기 편하게 회전·축소했어요. 찜은 이 기기에만 저장돼요.</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <div class="lb-bar">
+    <span id="lbCount">1 / 1</span>
+    <button type="button" class="lb-close" id="lbClose" aria-label="닫기">✕</button>
+  </div>
+  <div class="lb-stage" id="lbStage">
+    <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="이전 사진">‹</button>
+    <img id="lbImg" src="" alt="">
+    <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="다음 사진">›</button>
+  </div>
+  <div class="lb-cap">
+    <b id="lbTitle"></b>
+    <p id="lbNote"></p>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
