@@ -9,7 +9,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const normRot = r => { r = Math.round((Number(r) || 0) * 10) / 10; r = r % 360; if (r < 0) r += 360; return r; };
 const uid = (() => { let n = 0; return () => 'i' + (++n) + Math.random().toString(36).slice(2, 6); })();
 /* 도면 위 짧은 이름 (정식 이름은 라이브러리·편집창에 그대로 유지) */
-const SHORT_NAMES = { '볼륨 세라믹식탁 2000': '세라믹식탁 2000', '볼륨 등받이 벤치': '등받이 벤치', '볼륨 등받이 벤치 150': '등받이 벤치 150' };
+const SHORT_NAMES = { '볼륨 세라믹식탁 2000': '식탁', '세라믹식탁 2000': '식탁', '볼륨 등받이 벤치': '등받이 벤치', '볼륨 등받이 벤치 150': '등받이 벤치 150' };
 const dispName = n => SHORT_NAMES[n] || n;
 
 /* ---------- calibrated floor plan (화성 한길타워 C-2 타입 · 1109호) ----------
@@ -17,7 +17,7 @@ const dispName = n => SHORT_NAMES[n] || n;
    9,000mm 가로: 1211 px (x 1172→2383) · 8,400mm 세로: 1131.5 px (y 642.5→1774)
    → 1 cm = 1.34629 px  →  world 1 px = 1 cm, world = 1693.54 × 1458.08 cm            */
 const WORLD = { w: 1693.54, h: 1458.08 };
-const FIT_UNIT = { x0: 378, y0: 283, x1: 1338, y1: 1184 };
+const FIT_UNIT = { x0: 330, y0: 220, x1: 1342, y1: 1190 };
 const ZMIN = 0.12, ZMAX = 2.4;
 const LS_KEY = 'hangil1109-planner-v1';
 
@@ -35,6 +35,8 @@ const PRESETS = [
   { cat: 'home', name: '볼륨 등받이 벤치', w: 170, h: 45, c: 2, e: '🪑' },
   { cat: 'home', name: '볼륨 등받이 벤치 150', w: 150, h: 45, c: 2, e: '🪑' },
   { cat: 'home', name: '월넛체어', w: 46, h: 48, c: 9, e: '🪑' },
+  { cat: 'home', name: '소파', w: 270, h: 100, c: 10, e: '🛋️' },
+  { cat: 'home', name: '소파 (1모듈)', w: 90, h: 100, c: 10, e: '🛋️' },
   { cat: 'bed', name: '퀸 침대', w: 150, h: 200, c: 0, e: '🛏️' },
   { cat: 'bed', name: '킹 침대', w: 160, h: 200, c: 1, e: '🛏️' },
   { cat: 'bed', name: '슈퍼싱글', w: 110, h: 200, c: 2, e: '🛏️' },
@@ -62,7 +64,8 @@ const ROOMS = [
   { t: '침실3', x: 1164.7, y: 453.1 }, { t: '침실2', x: 545.2, y: 832.7 }, { t: '침실1', x: 1175.1, y: 864.6 },
   { t: '거실', x: 867.9, y: 969.3 }, { t: '주방', x: 863.5, y: 523.3 },
   { t: '욕실', x: 525.5, y: 599.4, mw: 64, mh: 42 }, { t: '욕실', x: 1231.5, y: 633.6, mw: 72, mh: 42 },
-  { t: 'Pantry', x: 1073.7, y: 666.6, mw: 116, mh: 44 }, { t: '현관', x: 624.3, y: 384.4, mw: 70, mh: 46 }
+  { t: '팬트리', x: 1070.5, y: 649.0, mw: 80, mh: 40 }, { t: '현관', x: 624.3, y: 384.4, mw: 70, mh: 46 },
+  { t: '발코니', x: 553.0, y: 1090.0, mw: 64, mh: 34 }
 ];
 
 /* ---------- state ---------- */
@@ -99,7 +102,7 @@ function itemEl(id) { return el.items.querySelector('.item[data-id="' + id + '"]
 
 /* ---------- cache DOM ---------- */
 function cacheEls() {
-  ['stageWrap', 'stage', 'world', 'planImg', 'roomLabels', 'msvg', 'mLineBg', 'mLine', 'mC1', 'mC2', 'mLabel', 'items',
+  ['stageWrap', 'stage', 'world', 'planSvg', 'roomLabels', 'msvg', 'mLineBg', 'mLine', 'mC1', 'mC2', 'mLabel', 'items',
     'topTools', 'btnMeasure', 'btnSnap', 'btnLabels', 'btnZoomIn', 'btnZoomOut', 'btnFit', 'btnUndo', 'mHint', 'toast',
     'sheet', 'sheetGrip', 'sheetBrowse', 'tabs', 'panelLib', 'panelSlots', 'panelGuide',
     'catChips', 'libList', 'customCard', 'cName', 'cW', 'cH', 'cColors', 'btnAddCustom',
@@ -137,7 +140,7 @@ function buildLibrary() {
   const groups = [['bed', '침실'], ['living', '거실'], ['kitchen', '주방'], ['etc', '서재·기타']];
   const homeRows = PRESETS.map((p, i) => ({ p, i })).filter(o => o.p.cat === 'home').map(o => libCardHtml(o.i)).join('');
   const homeSec = `<div class="libSec homeSec" data-sec="home"><h3>🏠 우리 집 가구 <span class="recTag">추천</span></h3>` +
-    `<p class="libNote">실제로 쓸 볼륨 세라믹식탁·벤치·월넛체어예요. 식탁 깊이는 <b>85~90cm 추정</b>이니 추가 후 ‘세로’를 고쳐 주세요. 벤치는 1700 기준(1500은 ‘벤치 150’).</p>` +
+    `<p class="libNote">실제로 쓸 식탁·벤치·월넛체어와 라운지 스윙 구스 4인 소파예요. 식탁 깊이는 <b>85~90cm 추정</b>이니 추가 후 ‘세로’를 고쳐 주세요. 소파는 3모듈(약 270×100cm)이라 <b>1모듈(90×100)</b>로도 놓아 볼 수 있어요. 벤치는 1700 기준(1500은 ‘벤치 150’).</p>` +
     `<div class="libGrid">${homeRows}</div>` +
     `<button type="button" class="primary wide setBtn" id="btnDiningSet">🍽️ 월넛체어 3개 + 벤치 + 식탁, 세트 한 번에 넣기</button>` +
     `<p class="libNote small">거실 자리에 식탁 앞면에 벤치, 반대쪽에 월넛체어 3개로 놓아요. 넣은 뒤 끌어서 옮기면 돼요.</p></div>`;
@@ -266,6 +269,8 @@ function syncToggles() {
   el.btnSnap.classList.toggle('on', settings.snap > 0);
   el.btnLabels.classList.toggle('on', settings.labels);
   el.roomLabels.classList.toggle('hide', !settings.labels);
+  const dims = document.getElementById('planDims');
+  if (dims) dims.style.display = settings.labels ? '' : 'none';
   el.mHint.hidden = !measureOn;
   el.stage.classList.toggle('measuring', measureOn);
 }
@@ -802,13 +807,23 @@ function splitNameLines(name, maxW, ctx) {
 }
 const FONT_STACK = '"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif';
 let exportPlanImg = null;
+/* 인라인 벡터 도면(#planSvg)을 그대로 SVG 이미지로 직렬화해 고해상도 캔버스에 그린다 */
 function loadExportPlan() {
   if (exportPlanImg) return Promise.resolve(exportPlanImg);
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
+    const svg = document.getElementById('planSvg');
+    if (!svg) { reject(new Error('no plan svg')); return; }
+    const clone = svg.cloneNode(true);
+    const dims = clone.querySelector('#planDims');
+    if (dims) dims.style.display = settings.labels ? '' : 'none';
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', WORLD.w);
+    clone.setAttribute('height', WORLD.h);
+    const str = new XMLSerializer().serializeToString(clone);
     const img = new Image();
     img.onload = () => { exportPlanImg = img; resolve(img); };
-    img.onerror = () => resolve(el.planImg);
-    img.src = 'plan-lo.webp';   /* 2280px copy: light enough to draw on a big canvas on phones */
+    img.onerror = () => reject(new Error('plan svg load failed'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
   });
 }
 async function exportPng() {
@@ -822,7 +837,7 @@ async function exportPng() {
     const cv = document.createElement('canvas');
     cv.width = Wp; cv.height = Hp;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#FAF7F5'; ctx.fillRect(0, 0, Wp, Hp);
+    ctx.fillStyle = '#FDF8F6'; ctx.fillRect(0, 0, Wp, Hp);
     ctx.drawImage(pImg, 0, 0, Wp, Hp);
 
     if (settings.labels) {

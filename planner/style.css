@@ -1,5 +1,5 @@
 :root{
-  --bg:#FAF7F5;
+  --bg:#FDF8F6;
   --bg2:#FDF3EF;
   --card:#FFFFFF;
   --ink:#2F2727;
@@ -25,7 +25,7 @@ input{font-family:inherit;}
 
 /* ---------- header ---------- */
 header#top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:11px 20px 9px;background:rgba(250,247,245,.94);z-index:10;}
+  padding:11px 20px 9px;background:rgba(253,248,246,.94);z-index:10;}
 .hd-left{min-width:0;}
 h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;white-space:nowrap;}
 .hico{font-size:17px;}
@@ -36,13 +36,13 @@ main{flex:1;display:flex;min-height:0;position:relative;}
 
 /* ---------- stage / world ---------- */
 #stageWrap{flex:1;position:relative;min-width:0;overflow:hidden;background:
-  radial-gradient(1200px 700px at 50% 40%, #FDF8F5 0%, var(--bg) 70%);}
+  radial-gradient(1200px 700px at 50% 40%, #FDFAF8 0%, var(--bg) 70%);}
 #stage{position:absolute;inset:0;touch-action:none;cursor:grab;overflow:hidden;user-select:none;-webkit-user-select:none;}
 #stage.panning{cursor:grabbing;}
 #stage.measuring{cursor:crosshair;}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;
   --bw:3px;--obw:5px;--ik:2.5;--rad:7px;}
-#world img.plan{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;user-select:none;}
+#world img.plan,#world #planSvg{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;user-select:none;z-index:0;}
 
 #roomLabels{position:absolute;inset:0;pointer-events:none;z-index:1;}
 #roomLabels.hide{display:none;}
