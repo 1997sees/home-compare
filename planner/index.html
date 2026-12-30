@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>1109호 가구 배치도</title>
+<meta name="description" content="화성 한길타워 1109호(C-2) 평면도에 가구를 직접 배치해 보는 웹앱">
+<meta name="theme-color" content="#FAF7F5">
+<meta property="og:title" content="1109호 가구 배치도">
+<meta property="og:description" content="평면도에 가구를 끌어다 놓고, 거리를 재고, 배치안을 공유해 보세요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23EA827E'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E%F0%9F%9B%8B%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="hd-left">
+      <h1><span class="hico">🛋️</span>1109호 가구 배치도</h1>
+      <p class="sub">도면 중심선 기준 · 실제 내경은 10~20cm 여유 보세요</p>
+    </div>
+    <div class="hd-right">
+      <span class="hd-tip">휠로 확대 · 배경을 끌어 이동</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="stageWrap">
+      <div id="stage">
+        <div id="world">
+          <img id="planImg" class="plan" src="plan.webp" alt="1109호 C-2 타입 평면도" draggable="false">
+          <div id="roomLabels"></div>
+          <svg id="msvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1693.54 1458.08" preserveAspectRatio="none" style="display:none">
+            <line id="mLineBg" x1="0" y1="0" x2="0" y2="0" stroke="#ffffff" stroke-linecap="round" opacity=".92"/>
+            <line id="mLine" x1="0" y1="0" x2="0" y2="0" stroke="#E0645F" stroke-linecap="round" stroke-dasharray="10 7"/>
+            <circle id="mC1" cx="0" cy="0" r="5" fill="#ffffff" stroke="#E0645F"/>
+            <circle id="mC2" cx="0" cy="0" r="5" fill="#ffffff" stroke="#E0645F"/>
+          </svg>
+          <div id="mLabel" class="mlabel" style="display:none"></div>
+          <div id="items"></div>
+        </div>
+      </div>
+
+      <div id="topTools">
+        <button id="btnMeasure" class="chip" type="button" aria-pressed="false">📏 측정</button>
+        <button id="btnSnap" class="chip on" type="button" title="스냅 간격 바꾸기">스냅 1cm</button>
+        <button id="btnLabels" class="chip on" type="button" title="방 이름 라벨 보기/숨기기">🏷 라벨</button>
+      </div>
+
+      <div id="zoomTools">
+        <button id="btnZoomIn" class="zbtn" type="button" aria-label="확대">＋</button>
+        <button id="btnZoomOut" class="zbtn" type="button" aria-label="축소">－</button>
+        <button id="btnFit" class="zbtn small" type="button" aria-label="화면 맞춤">⤢</button>
+      </div>
+      <button id="btnUndo" class="zbtn undo" type="button" aria-label="실행 취소" title="실행 취소" disabled>↩</button>
+      <div id="mHint" class="mhint" hidden>두 점을 끌어서 거리를 재 보세요 · 다시 끌면 새로 측정</div>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside id="sheet">
+      <button id="sheetGrip" type="button" aria-label="가구 패널 접기/펼치기"></button>
+
+      <div id="sheetBrowse">
+        <nav id="tabs" role="tablist">
+          <button type="button" data-tab="lib" class="on">➕ 가구</button>
+          <button type="button" data-tab="slots">💾 배치안</button>
+          <button type="button" data-tab="guide">ℹ️ 안내</button>
+        </nav>
+
+        <div id="panelLib" class="panel on">
+          <div class="catChips" id="catChips"></div>
+          <div id="libList"></div>
+          <div class="customCard" id="customCard">
+            <h3>직접 추가</h3>
+            <div class="crow">
+              <input id="cName" type="text" placeholder="이름 (예: 수납장)" maxlength="12" autocomplete="off">
+            </div>
+            <div class="crow">
+              <label class="field">가로 <input id="cW" type="number" inputmode="numeric" value="100" min="10" max="600" step="5"> cm</label>
+              <span class="x">×</span>
+              <label class="field">세로 <input id="cH" type="number" inputmode="numeric" value="50" min="10" max="600" step="5"> cm</label>
+            </div>
+            <div class="swatches" id="cColors"></div>
+            <button id="btnAddCustom" class="primary wide" type="button">이 가구 추가하기</button>
+          </div>
+        </div>
+
+        <div id="panelSlots" class="panel">
+          <div class="slotTabs" id="slotTabs"></div>
+          <label class="slotNameLbl">이 배치안 이름
+            <input id="slotName" type="text" maxlength="14" placeholder="배치안 A" autocomplete="off">
+          </label>
+          <button id="btnShare" class="primary wide" type="button">🔗 공유 링크 복사</button>
+          <div id="shareBox" class="shareBox" hidden>
+            <input id="shareUrl" type="text" readonly>
+            <button id="btnCopyLink" class="mini" type="button">복사</button>
+          </div>
+          <button id="btnPng" class="wide ghost" type="button">🖼 PNG 이미지로 저장</button>
+          <div class="btnRow">
+            <button id="btnCopy" class="ghost" type="button">📋 다른 배치안으로 복사</button>
+            <button id="btnReset" class="ghost danger" type="button">🧹 전체 초기화</button>
+          </div>
+          <div id="copyTargets" class="copyTargets" hidden></div>
+          <p class="note">가구 배치는 이 브라우저에 자동 저장돼요.<br>공유 링크에는 배치안 A·B·C가 모두 담겨요.</p>
+        </div>
+
+        <div id="panelGuide" class="panel guide">
+          <h3>이렇게 써 보세요</h3>
+          <ul>
+            <li><b>가구 추가</b> — 가구 탭에서 한 번 탭하면 도면 가운데에 들어와요.</li>
+            <li><b>옮기기</b> — 가구를 길게 끌어서 이동. 스냅은 1cm / 5cm / 끔으로 바꿀 수 있어요.</li>
+            <li><b>회전·수정</b> — 가구를 탭하면 아래에서 90° 회전, ±15°, 가로·세로(cm), 이름, 색을 바꿀 수 있어요.</li>
+            <li><b>화면 이동·확대</b> — 빈 도면을 끌면 이동, 두 손가락으로 벌리거나 휠로 확대, 오른쪽 ⤢는 전체 보기.</li>
+            <li><b>거리 재기</b> — 📏 측정을 켜고 두 점을 끌면 실제 거리(cm)를 알려 줘요.</li>
+            <li><b>저장·공유</b> — 배치안 A·B·C로 나눠 저장하고, 공유 링크(카톡)나 PNG로 시윤 님에게 보낼 수 있어요.</li>
+          </ul>
+          <h3>도면 기준</h3>
+          <ul>
+            <li>외곽 <b>9,000 × 8,400mm</b> 도면 <b>중심선</b> 기준이에요. 벽 두께 때문에 실제 내경은 <b>10~20cm 여유</b>를 두고 배치해 주세요.</li>
+            <li>같은 타입(C-2) <b>1508호 실측</b> 기준으로 <b>침실1 유효 280×300cm</b>였어요. 1109호는 도면 치수로 보면 조금 더 여유가 있어요.</li>
+            <li>문 여닫힘·콘센트·기둥·실제 벽 두께는 도면과 다를 수 있으니 입주 후 꼭 실측해 보세요.</li>
+          </ul>
+          <h3>안전하게</h3>
+          <ul>
+            <li>배치 내용은 이 기기의 브라우저에만 저장돼요. 공유 링크를 열면 그 배치안으로 덮어써져요.</li>
+            <li>개인정보(이름·연락처·현관 비번 등)는 넣지 않아요.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="sheetEdit" hidden>
+        <div class="ehead">
+          <button id="btnBack" class="back" type="button">← 가구 목록</button>
+          <span class="etitle">가구 편집</span>
+          <button id="btnDeselect" class="close" type="button" aria-label="선택 해제">✕</button>
+        </div>
+        <div class="erow">
+          <label class="field grow">이름 <input id="fName" type="text" maxlength="12" autocomplete="off"></label>
+        </div>
+        <div class="swatches" id="fColors"></div>
+        <div class="erow sizes">
+          <label class="field">가로 <input id="fW" type="number" inputmode="numeric" min="5" max="600" step="1"> cm</label>
+          <label class="field">세로 <input id="fH" type="number" inputmode="numeric" min="5" max="600" step="1"> cm</label>
+          <label class="field">각도 <input id="fR" type="number" inputmode="numeric" step="5"> °</label>
+        </div>
+        <div class="erow acts rot">
+          <button id="btnRot90" type="button">↻ 90° 회전</button>
+          <button id="btnRotM15" type="button">↺ 15°</button>
+          <button id="btnRotP15" type="button">↻ 15°</button>
+        </div>
+        <div class="erow acts tools">
+          <button id="btnDup" type="button">복제</button>
+          <button id="btnLock" type="button">🔒 잠금</button>
+          <button id="btnDel" type="button" class="danger">삭제</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="modal" hidden role="dialog" aria-modal="true">
+  <div class="modalCard">
+    <h4 id="mTitle"></h4>
+    <p id="mMsg"></p>
+    <div class="mBtns">
+      <button id="mCancel" type="button">취소</button>
+      <button id="mOk" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
