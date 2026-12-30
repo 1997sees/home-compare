@@ -254,3 +254,15 @@ button.danger{color:#C9524F;border-color:#F3CBC8;background:#FFF6F5;}
 @media (max-width: 350px){
   .libGrid{grid-template-columns:1fr;}
 }
+
+/* 우리 집 가구 (추천 섹션) */
+.homeSec{background:linear-gradient(180deg,#FFF6F2 0%,#FFFDFB 100%);border:1px solid #F7DDD5;border-radius:18px;padding:12px 12px 13px;margin:0 0 4px;}
+.homeSec h3{margin:0 0 6px;color:var(--ink);font-size:12.5px;display:flex;align-items:center;gap:6px;}
+.recTag{background:var(--accent);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.02em;}
+.libNote{margin:0 0 9px;font-size:11px;line-height:1.55;color:#7A6663;font-weight:500;}
+.libNote b{color:var(--accent-d);font-weight:800;}
+.libNote.small{margin:8px 2px 0;font-size:10.5px;color:var(--sub);}
+.homeSec .libItem{background:#fff;border-color:#F3DED7;}
+.homeSec .setBtn{margin-top:10px;padding:12px 10px;font-size:12.5px;line-height:1.35;white-space:normal;border-radius:13px;}
+.homeSec .libItem .nm{white-space:normal;word-break:keep-all;line-height:1.25;font-size:12px;}
+.homeSec .libItem{min-height:58px;align-items:center;}

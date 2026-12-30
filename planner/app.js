@@ -8,6 +8,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const normRot = r => { r = Math.round((Number(r) || 0) * 10) / 10; r = r % 360; if (r < 0) r += 360; return r; };
 const uid = (() => { let n = 0; return () => 'i' + (++n) + Math.random().toString(36).slice(2, 6); })();
+/* 도면 위 짧은 이름 (정식 이름은 라이브러리·편집창에 그대로 유지) */
+const SHORT_NAMES = { '볼륨 세라믹식탁 2000': '세라믹식탁 2000', '볼륨 등받이 벤치': '등받이 벤치', '볼륨 등받이 벤치 150': '등받이 벤치 150' };
+const dispName = n => SHORT_NAMES[n] || n;
 
 /* ---------- calibrated floor plan (화성 한길타워 C-2 타입 · 1109호) ----------
    scan 3507×2480 → crop [622,221,2902,2184] = 2280×1963 px
@@ -25,8 +28,13 @@ const PALETTE = [
 ];
 const PAL_RGB = PALETTE.map(p => [1, 3, 5].map(i => parseInt(p[1].slice(i, i + 2), 16)));
 
-const CATS = [['all', '전체'], ['bed', '침실'], ['living', '거실'], ['kitchen', '주방'], ['etc', '서재·기타'], ['custom', '＋ 직접 추가']];
+const CATS = [['all', '전체'], ['home', '🏠 우리 집'], ['bed', '침실'], ['living', '거실'], ['kitchen', '주방'], ['etc', '서재·기타'], ['custom', '＋ 직접 추가']];
 const PRESETS = [
+  /* 우리 집 가구 — 실제 사용할 식탁 세트 (최상단 추천) */
+  { cat: 'home', name: '볼륨 세라믹식탁 2000', w: 200, h: 85, c: 11, e: '🍽️' },
+  { cat: 'home', name: '볼륨 등받이 벤치', w: 170, h: 45, c: 2, e: '🪑' },
+  { cat: 'home', name: '볼륨 등받이 벤치 150', w: 150, h: 45, c: 2, e: '🪑' },
+  { cat: 'home', name: '월넛체어', w: 46, h: 48, c: 9, e: '🪑' },
   { cat: 'bed', name: '퀸 침대', w: 150, h: 200, c: 0, e: '🛏️' },
   { cat: 'bed', name: '킹 침대', w: 160, h: 200, c: 1, e: '🛏️' },
   { cat: 'bed', name: '슈퍼싱글', w: 110, h: 200, c: 2, e: '🛏️' },
@@ -121,14 +129,24 @@ function buildCatChips() {
     curCat = b.dataset.cat; applyCat();
   });
 }
+function libCardHtml(i) {
+  const p = PRESETS[i];
+  return `<button type="button" class="libItem" data-idx="${i}" title="${esc((p.lib || p.name))} ${p.w}×${p.h} 추가"><span class="emo">${p.e}</span><span class="tx"><span class="nm">${esc(p.lib || p.name)}</span><span class="sz">${p.w}×${p.h} cm</span></span><i class="dot" style="background:${PALETTE[p.c][1]}"></i></button>`;
+}
 function buildLibrary() {
   const groups = [['bed', '침실'], ['living', '거실'], ['kitchen', '주방'], ['etc', '서재·기타']];
-  el.libList.innerHTML = groups.map(([k, label]) => {
-    const rows = PRESETS.map((p, i) => ({ p, i })).filter(o => o.p.cat === k)
-      .map(({ p, i }) => `<button type="button" class="libItem" data-idx="${i}" title="${esc((p.lib || p.name))} ${p.w}×${p.h} 추가"><span class="emo">${p.e}</span><span class="tx"><span class="nm">${esc(p.lib || p.name)}</span><span class="sz">${p.w}×${p.h} cm</span></span><i class="dot" style="background:${PALETTE[p.c][1]}"></i></button>`).join('');
+  const homeRows = PRESETS.map((p, i) => ({ p, i })).filter(o => o.p.cat === 'home').map(o => libCardHtml(o.i)).join('');
+  const homeSec = `<div class="libSec homeSec" data-sec="home"><h3>🏠 우리 집 가구 <span class="recTag">추천</span></h3>` +
+    `<p class="libNote">실제로 쓸 볼륨 세라믹식탁·벤치·월넛체어예요. 식탁 깊이는 <b>85~90cm 추정</b>이니 추가 후 ‘세로’를 고쳐 주세요. 벤치는 1700 기준(1500은 ‘벤치 150’).</p>` +
+    `<div class="libGrid">${homeRows}</div>` +
+    `<button type="button" class="primary wide setBtn" id="btnDiningSet">🍽️ 월넛체어 3개 + 벤치 + 식탁, 세트 한 번에 넣기</button>` +
+    `<p class="libNote small">거실 자리에 식탁 앞면에 벤치, 반대쪽에 월넛체어 3개로 놓아요. 넣은 뒤 끌어서 옮기면 돼요.</p></div>`;
+  el.libList.innerHTML = homeSec + groups.map(([k, label]) => {
+    const rows = PRESETS.map((p, i) => ({ p, i })).filter(o => o.p.cat === k).map(o => libCardHtml(o.i)).join('');
     return `<div class="libSec" data-sec="${k}"><h3>${label}</h3><div class="libGrid">${rows}</div></div>`;
   }).join('');
   el.libList.addEventListener('click', e => {
+    if (e.target.closest('#btnDiningSet')) { addDiningSet(); return; }
     const b = e.target.closest('.libItem'); if (!b) return;
     const p = PRESETS[Number(b.dataset.idx)];
     if (p) addItem({ name: p.name, w: p.w, h: p.h, c: p.c });
@@ -149,18 +167,19 @@ function renderItems() {
     const rgb = PAL_RGB[it.color] || PAL_RGB[0];
     return `<div class="item${it.locked ? ' locked' : ''}${it.id === selectedId ? ' sel' : ''}" data-id="${it.id}" ` +
       `style="left:${it.cx - it.w / 2}px;top:${it.cy - it.h / 2}px;width:${it.w}px;height:${it.h}px;` +
-      `transform:rotate(${it.rot}deg);--rot:${it.rot}deg;background:rgba(${rgb[0]},${rgb[1]},${rgb[2]},.9)">` +
-      `<span class="tag"><b>${esc(it.name)}</b><i></i></span>${it.locked ? '<span class="lck">🔒</span>' : ''}</div>`;
+      `transform:rotate(${it.rot}deg);--rot:${it.rot}deg;background:rgba(${rgb[0]},${rgb[1]},${rgb[2]},.94)">` +
+      `<span class="tag"><b>${esc(dispName(it.name))}</b><i></i></span>${it.locked ? '<span class="lck">🔒</span>' : ''}</div>`;
   }).join('');
   applyZoomUI();
 }
 
-function tagMetrics(w, h, z) {
+function tagMetrics(w, h, z, longName) {
   const a = w * z, b = h * z;
   const long = Math.max(a, b), short = Math.min(a, b);
   if (long < 28) return null;
-  const nameFs = Math.min(19, Math.max(9.5, 9.5 + 2.2 * Math.log2(long / 30)));
-  const showSize = long >= 48 && short >= 17;
+  let nameFs = Math.min(19, Math.max(9.5, 9.5 + 2.2 * Math.log2(long / 30)));
+  let showSize = long >= 48 && short >= 24;
+  if (longName) { nameFs *= 0.84; showSize = long >= 104 && short >= 40; }
   return { nameFs, sizeFs: nameFs * 0.8, showSize };
 }
 
@@ -178,7 +197,9 @@ function applyZoomUI() {
     const it = findItem(node.dataset.id);
     if (!it) continue;
     const tag = node.firstElementChild;
-    const m = tagMetrics(it.w, it.h, z);
+    const dname = dispName(it.name);
+    const wrap = dname.length >= 8;
+    const m = tagMetrics(it.w, it.h, z, wrap);
     if (!m) { tag.style.display = 'none'; continue; }
     tag.style.display = 'block';
     tag.style.fontSize = (m.nameFs / z).toFixed(2) + 'px';
@@ -187,8 +208,17 @@ function applyZoomUI() {
     tag.style.transform = portrait
       ? `translate(-50%,-50%) rotate(${(-90 - it.rot)}deg)`
       : `translate(-50%,-50%) rotate(${-it.rot}deg)`;
+    if (wrap) {
+      tag.style.whiteSpace = 'normal';
+      tag.style.wordBreak = 'keep-all';
+      tag.style.maxWidth = (Math.max(it.w, it.h) * 0.96 / z).toFixed(1) + 'px';
+    } else {
+      tag.style.whiteSpace = '';
+      tag.style.wordBreak = '';
+      tag.style.maxWidth = '';
+    }
     const b = tag.firstElementChild, i = b.nextElementSibling;
-    if (b.textContent !== it.name) b.textContent = it.name;
+    if (b.textContent !== dname) b.textContent = dname;
     if (m.showSize) { i.style.display = 'block'; i.textContent = it.w + '×' + it.h; }
     else { i.style.display = 'none'; i.textContent = ''; }
   }
@@ -338,7 +368,7 @@ function applyPayload(p) {
         if (!Array.isArray(row) || row.length < 7) continue;
         const it = {
           id: uid(),
-          name: String(row[0] || '가구').slice(0, 14),
+          name: String(row[0] || '가구').slice(0, 20),
           cx: clamp(Math.round(Number(row[1]) || 0), -100, WORLD.w + 100),
           cy: clamp(Math.round(Number(row[2]) || 0), -100, WORLD.h + 100),
           w: clamp(Math.round(Number(row[3]) || 50), 5, 600),
@@ -465,12 +495,34 @@ function addItem(p) {
   cy = clamp(spot[1], 10, Math.round(WORLD.h - 10));
   const list = items();
   pushHistory();
-  const it = { id: uid(), name: String(p.name || '가구').slice(0, 12), cx, cy, w: w0, h: h0, rot: 0, color: clamp(p.c | 0, 0, PALETTE.length - 1), locked: false };
+  const it = { id: uid(), name: String(p.name || '가구').slice(0, 20), cx, cy, w: w0, h: h0, rot: 0, color: clamp(p.c | 0, 0, PALETTE.length - 1), locked: false };
   list.push(it);
   selectedId = it.id;
   renderItems(); syncSlots(); refreshSheet(); saveSoon();
   toast(it.name + ' 추가 · 끌어서 옮겨 보세요');
   return it;
+}
+const HOME_SET = { x: 852, y: 935 };   /* 거실 가운데 — 우리 집 식탁 세트가 들어갈 자리 */
+function addDiningSet() {
+  const v = visibleRect(), z = view.zoom;
+  const visL = (v.x - view.tx) / z, visT = (v.y - view.ty) / z, visR = (v.x + v.w - view.tx) / z, visB = (v.y + v.h - view.ty) / z;
+  const livingVisible = HOME_SET.x > visL && HOME_SET.x < visR && HOME_SET.y > visT && HOME_SET.y < visB;
+  let sx = Math.round((v.x + v.w / 2 - view.tx) / z), sy = Math.round((v.y + v.h / 2 - view.ty) / z);
+  if (livingVisible) { sx = HOME_SET.x; sy = HOME_SET.y; }
+  const CW = 200, CH = 85 + 6 + 45 + 6 + 48;     // 세트 전체 덩어리 (가로 200 · 세로 190)
+  const spot = findSpot(CW, CH, sx, sy);
+  const tx = clamp(spot[0], 110, Math.round(WORLD.w - 110));
+  const ty = clamp(spot[1], 104, Math.round(WORLD.h - 104));
+  pushHistory();
+  const arr = items();
+  const mk = (name, x, y, w, h, c) => ({ id: uid(), name, cx: x, cy: y, w, h, rot: 0, color: c, locked: false });
+  const table = mk('볼륨 세라믹식탁 2000', tx, ty, 200, 85, 11);
+  const bench = mk('볼륨 등받이 벤치', tx, ty + 42.5 + 6 + 22.5, 170, 45, 2);
+  const chairs = [-60, 0, 60].map(dx => mk('월넛체어', tx + dx, ty - 42.5 - 6 - 24, 46, 48, 9));
+  arr.push(table, bench, chairs[0], chairs[1], chairs[2]);
+  selectedId = null;
+  renderItems(); syncSlots(); refreshSheet(); saveSoon();
+  toast('식탁 세트 5개를 한 번에 넣었어요 · 끌어서 옮겨 보세요', 2800);
 }
 function selectItem(id) {
   if (selectedId === id) return;
@@ -736,6 +788,18 @@ function onWheel(e) {
 }
 
 /* ---------- PNG export ---------- */
+function splitNameLines(name, maxW, ctx) {
+  if (ctx.measureText(name).width <= maxW) return [name];
+  let best = -1, bestD = 1e9;
+  for (let i = 0; i < name.length; i++) {
+    if (name[i] !== ' ') continue;
+    const d = Math.abs(i - name.length / 2);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  if (best > 0) return [name.slice(0, best).trim(), name.slice(best + 1).trim()];
+  const mid = Math.ceil(name.length / 2);
+  return [name.slice(0, mid), name.slice(mid)];
+}
 const FONT_STACK = '"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif';
 let exportPlanImg = null;
 function loadExportPlan() {
@@ -784,7 +848,7 @@ async function exportPng() {
       ctx.save();
       ctx.translate(x, y); ctx.rotate(it.rot * Math.PI / 180);
       ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(7 * ppc, w / 2, h / 2));
-      ctx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.9)'; ctx.fill();
+      ctx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.94)'; ctx.fill();
       ctx.lineWidth = Math.max(2, 1.2 * ppc);
       ctx.strokeStyle = it.locked ? 'rgba(92,70,64,0.55)' : 'rgba(92,70,64,0.42)';
       if (it.locked) ctx.setLineDash([5 * ppc, 3.5 * ppc]);
@@ -793,7 +857,7 @@ async function exportPng() {
 
       const longPx = Math.max(it.w, it.h) * ppc, shortPx = Math.min(it.w, it.h) * ppc;
       if (longPx >= 52) {
-        const nfs = clamp(longPx * 0.105, 16, 42);
+        let nfs = clamp(longPx * 0.105, 16, 42);
         const showSize = longPx >= 150 && shortPx >= 44;
         const rrad = it.rot * Math.PI / 180;
         const portrait = Math.abs(Math.sin(rrad)) > Math.abs(Math.cos(rrad));
@@ -801,15 +865,17 @@ async function exportPng() {
         ctx.translate(x, y);
         if (portrait) ctx.rotate(-Math.PI / 2);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '800 ' + nfs + 'px ' + FONT_STACK;
+        let lines = splitNameLines(dispName(it.name), longPx * 0.94, ctx);
+        if (lines.length > 1) { nfs = nfs * 0.82; ctx.font = '800 ' + nfs + 'px ' + FONT_STACK; lines = splitNameLines(dispName(it.name), longPx * 0.94, ctx); }
+        const sfs = nfs * 0.8;
+        const lh = nfs * 1.08, sH = showSize ? sfs * 1.1 : 0;
+        const top = -(lines.length * lh + sH) / 2;
+        ctx.fillStyle = '#33292A';
+        lines.forEach((ln, li) => ctx.fillText(ln, 0, top + li * lh + lh / 2));
         if (showSize) {
-          const sfs = nfs * 0.8;
-          ctx.fillStyle = '#33292A'; ctx.font = '800 ' + nfs + 'px ' + FONT_STACK;
-          ctx.fillText(it.name, 0, -nfs * 0.42);
           ctx.fillStyle = 'rgba(51,41,42,0.72)'; ctx.font = '600 ' + sfs + 'px ' + FONT_STACK;
-          ctx.fillText(it.w + '×' + it.h, 0, nfs * 0.52);
-        } else {
-          ctx.fillStyle = '#33292A'; ctx.font = '800 ' + nfs + 'px ' + FONT_STACK;
-          ctx.fillText(it.name, 0, nfs * 0.04);
+          ctx.fillText(it.w + '×' + it.h, 0, top + lines.length * lh + sH / 2);
         }
         ctx.restore();
       }
@@ -982,9 +1048,9 @@ function bindUI() {
   el.fName.addEventListener('focus', () => { editPreSnap = snapshot(); });
   el.fName.addEventListener('input', () => {
     const it = cur(); if (!it) return;
-    it.name = (el.fName.value.trim() || '가구').slice(0, 12);
+    it.name = (el.fName.value.trim() || '가구').slice(0, 20);
     const e = itemEl(it.id);
-    if (e) { const b = e.querySelector('.tag b'); if (b) b.textContent = it.name; }
+    if (e) { const b = e.querySelector('.tag b'); if (b) b.textContent = dispName(it.name); }
     saveSoon();
   });
   el.fName.addEventListener('change', () => {
